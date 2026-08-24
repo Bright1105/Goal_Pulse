@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Goal Pulse</string>
+    <string name="league">League</string>
+    <string name="watchLive">Watch Live</string>
+    <string name="todayFootball">Today\'s Football</string>
+    <string name="seeAll"><![CDATA[See all ->]]></string>
+    <string name="latestHighlists">Latest Highlights</string>
+    <string name="popularTeams">Popular Teams</string>
+    <string name="competition">Competitions</string>
 </resources>
