@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.goal.goalpulse.ui.theme.dimens
@@ -49,11 +52,212 @@ import app.goal.goalpulse.data.model.HighLight
 import app.goal.goalpulse.data.model.Match
 import app.goal.goalpulse.data.model.MatchStatus
 import app.goal.goalpulse.data.model.Team
+import app.goal.goalpulse.data.model.liveMatch.LiveMatches
+import app.goal.goalpulse.ui.screens.live.LeagueFilter
 import app.goal.goalpulse.ui.theme.AlertRed
 import app.goal.goalpulse.ui.theme.DMMono
 import app.goal.goalpulse.ui.theme.ElectricGreen
+import coil.compose.AsyncImage
 
 
+
+@Composable
+fun LeagueFilterCard(
+    filter: LeagueFilter,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (isSelected) ElectricGreen.copy(alpha = 0.05f) else MaterialTheme.colorScheme.surface,
+        border = if (isSelected) BorderStroke(1.dp, ElectricGreen) else BorderStroke(1.dp, Color.Gray.copy(alpha = 0.1f)),
+        modifier = Modifier.width(140.dp).height(70.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Icon / Logo
+            if (filter.icon is Int) {
+                Icon(
+                    painter = painterResource(filter.icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = Color.Unspecified // Keep original earth colors
+                )
+            } else {
+                AsyncImage(
+                    model = filter.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(verticalArrangement = Arrangement.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = filter.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (isSelected) ElectricGreen else MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    // The Live Dot Indicator
+                    if (filter.hasLiveMatch) {
+                        Spacer(Modifier.width(4.dp))
+                        Box(Modifier.size(4.dp).clip(CircleShape).background(AlertRed))
+                    }
+                }
+                Text(
+                    text = "${filter.matchCount} matches",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = DMMono),
+                    color = Color.Gray
+                )
+            }
+        }
+    }
+}
+
+//LiveFilterChip Component
+@Composable
+fun LiveFilterChip(label: String, count: Int, isSelected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (isSelected) ElectricGreen.copy(0.1f) else MaterialTheme.colorScheme.surface,
+        border = if (isSelected) BorderStroke(1.dp, ElectricGreen) else null
+    ) {
+        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(label, color = if (isSelected) ElectricGreen else Color.Gray)
+            Spacer(Modifier.width(6.dp))
+            Surface(color = if (isSelected) ElectricGreen else Color.DarkGray, shape = RoundedCornerShape(4.dp)) {
+                Text(stringResource(R.string.count), modifier = Modifier.padding(horizontal = 6.dp), color = if (isSelected) Color.Black else Color.White)
+            }
+        }
+    }
+}
+
+// LiveMatchListItem Component
+@Composable
+fun LiveMatchListItem(match: LiveMatches, modifier: Modifier = Modifier) {
+
+    val status = match.fixture.status.short
+    val isLive = status in listOf("1H", "2H", "HT", "ET", "P", "BT")
+    val isEnded = status in listOf("FT", "AET", "PEN")
+    val isUpcoming = status == "NS"
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        shape = RoundedCornerShape(14.dp),
+        border = if (isLive) BorderStroke(1.dp, AlertRed.copy(9.3f)) else null,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (isLive) {
+                        Surface(
+                            color = AlertRed.copy(0.1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                BlinkingDot()
+                                Spacer(Modifier.width(6.dp))
+                                Text("${match.fixture.status.elapsed}", color = AlertRed, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else {
+                        val statusLabel = if (isEnded) "FT" else "UPCOMING"
+                        Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = Color.Gray, fontWeight = FontWeight.Bold)
+                    }
+
+                    Spacer(Modifier.width(12.dp))
+
+                    AsyncImage(
+                        model = match.league.logo,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(match.league.name, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                }
+
+                if (isLive) {
+                    Text("Official",  color = ElectricGreen, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TeamInfo(
+                    name = match.teams.home.name,
+                    logoUrl = match.teams.home.logo,
+                    modifier = Modifier.weight(1f),
+                    alignment = Alignment.Start
+                )
+
+                if (isUpcoming) {
+                    Text("VS", style = MaterialTheme.typography.titleMedium, color = Color.Gray)
+                } else {
+                    Text(
+                        text = "${match.goals.home ?: 0} - ${match.goals.away ?: 0}",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = DMMono),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                TeamInfo(
+                    name = match.teams.away.name,
+                    logoUrl = match.teams.away.logo,
+                    modifier = Modifier.weight(1f),
+                    alignment = Alignment.End
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamInfo(
+    name: String,
+    logoUrl: String,
+    modifier: Modifier,
+    alignment: Alignment.Horizontal
+) {
+    Column(horizontalAlignment = alignment, modifier = modifier) {
+        AsyncImage(
+            model = logoUrl,
+            contentDescription = name,
+            modifier = Modifier.size(40.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
 
 @Composable
 fun TeamCard(team: Team) {
@@ -275,6 +479,19 @@ fun BlinkingDot(
     )
 }
 
+
+@Composable
+fun GoalLoading() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        CircularProgressIndicator(
+            color = ElectricGreen,
+            modifier = Modifier.size(12.dp)
+        )
+    }
+}
 @Composable
 fun HeroMatchCard(
     modifier: Modifier = Modifier,
@@ -283,7 +500,8 @@ fun HeroMatchCard(
     homeScore: String = "2",
     awayScore: String = "1",
     matchTime: String = "67",
-    league: String = "PL"
+    league: String = "PL",
+    liveMatch: LiveMatches
 ) {
     Card(
         elevation = CardDefaults.cardElevation(2.dp),
@@ -336,7 +554,7 @@ fun HeroMatchCard(
                             )
                             Spacer(Modifier.width(MaterialTheme.dimens.paddingExtraSmall))
                             Text(
-                                text = league,
+                                text = liveMatch.league.name,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
@@ -353,7 +571,7 @@ fun HeroMatchCard(
                         ) {
                             BlinkingDot()
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = matchTime, color = AlertRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(text = liveMatch.fixture.status.elapsed.toString(), color = AlertRed, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -363,9 +581,9 @@ fun HeroMatchCard(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TeamSection(name = homeTeam, logoColor = AlertRed, label = "AFC")
+                    TeamSection(name = liveMatch.teams.home.name, logoColor = AlertRed, label = "AFC")
                     Text(
-                        text = "$homeScore - $awayScore",
+                        text = "${liveMatch.goals.home} - ${liveMatch.goals.away}",
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontFamily = app.goal.goalpulse.ui.theme.DMMono,
                             fontSize = 42.sp
@@ -373,7 +591,7 @@ fun HeroMatchCard(
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 24.dp)
                     )
-                    TeamSection(name = awayTeam, logoColor = Color(0xFF003399), label = "CFC")
+                    TeamSection(name = liveMatch.teams.away.name, logoColor = Color(0xFF003399), label = "CFC")
                 }
                 Spacer(Modifier.height(MaterialTheme.dimens.paddingSmall))
                 Button(

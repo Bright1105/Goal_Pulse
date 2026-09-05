@@ -1,16 +1,10 @@
 package app.goal.goalpulse
 
 import android.app.Application
-import app.goal.goalpulse.data.AppContainer
-import app.goal.goalpulse.data.DefaultAppContainer
+import dagger.hilt.android.HiltAndroidApp
 
 
+@HiltAndroidApp
 class GoalPulseApplication : Application() {
 
-    lateinit var container: AppContainer
-    override fun onCreate() {
-        super.onCreate()
-
-        container = DefaultAppContainer(this)
-    }
 }

@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.buildConfig)
 }
 
 android {
@@ -38,6 +41,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -64,12 +68,39 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
+
+
+    implementation(libs.ktor.client.json)
+    implementation(libs.ktor.serializer)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.android)
+    implementation(libs.ktor.client.serialization)
+    implementation(libs.ktor.client.logging)
+
+
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.exoplayer.dash)
+    implementation(libs.androidx.media3.ui.compose.material3)
+
+
     implementation(libs.androidx.compose.materialWindow)
 
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
 
+    implementation(platform(libs.firebase.bom))
+
+    // Add the dependency for Firestore
+    // When using the BOM, you don't specify versions in Firebase library dependencies
+    implementation(libs.firebase.firestore)
+
+    implementation(libs.firebase.analytics)
+
+    implementation(libs.kotlinx.coroutines.play.services)
+
+    // Optional: Add Kotlin Coroutines support for Firebase (essential for .await() calls)
 
 //    testImplementation(libs.junit)
 //    androidTestImplementation(platform(libs.androidx.compose.bom))

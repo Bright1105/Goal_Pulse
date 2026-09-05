@@ -4,16 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,7 +18,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -43,18 +38,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import app.goal.goalpulse.BottomBarDestinations
-import app.goal.goalpulse.CLIPS
-import app.goal.goalpulse.EXPLORE
-import app.goal.goalpulse.HOME
 import app.goal.goalpulse.LIVE
-import app.goal.goalpulse.PROFILE
+import app.goal.goalpulse.RESULT
 import app.goal.goalpulse.bottomNavigationItems
 import app.goal.goalpulse.rememberAppState
-import app.goal.goalpulse.ui.screens.clips.ClipsScreen
-import app.goal.goalpulse.ui.screens.explore.ExploreScreen
-import app.goal.goalpulse.ui.screens.home.HomeScreen
 import app.goal.goalpulse.ui.screens.live.LiveScreen
-import app.goal.goalpulse.ui.screens.profile.ProfileScreen
+import app.goal.goalpulse.ui.screens.results.ResultScreen
 
 
 @Composable
@@ -63,7 +52,7 @@ fun GoalPulseApp() {
     val appState = rememberAppState()
     val navBackStackEntry by appState.navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val startDestination = HOME
+    val startDestination = RESULT
 
     val topBarTitle = remember(currentDestination) {
         bottomNavigationItems.find { item ->
@@ -89,20 +78,12 @@ fun GoalPulseApp() {
                 navController = appState.navController,
                 startDestination = startDestination
             ) {
-                composable<HOME> {
-                    HomeScreen()
-                }
                 composable<LIVE> {
                     LiveScreen()
                 }
-                composable<CLIPS> {
-                    ClipsScreen()
-                }
-                composable<EXPLORE> {
-                    ExploreScreen()
-                }
-                composable<PROFILE> {
-                    ProfileScreen()
+
+                composable<RESULT> {
+                    ResultScreen()
                 }
             }
         }
@@ -116,17 +97,21 @@ private fun MyTopAppbar(
 ) {
     TopAppBar(
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Column {
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background
         ),
-        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)
+       windowInsets = WindowInsets(0,0,0,0)
     )
 }
 

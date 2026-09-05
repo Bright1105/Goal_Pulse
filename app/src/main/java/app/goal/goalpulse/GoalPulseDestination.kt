@@ -4,11 +4,9 @@ import androidx.annotation.DrawableRes
 import kotlinx.serialization.Serializable
 
 
-@Serializable object HOME
 @Serializable object LIVE
-@Serializable object CLIPS
-@Serializable object EXPLORE
-@Serializable object PROFILE
+
+@Serializable object RESULT
 
 
 sealed class BottomBarDestinations<T : Any>(
@@ -17,17 +15,12 @@ sealed class BottomBarDestinations<T : Any>(
     val label: String,
     val title: String = label
 ) {
-    object HomeTab : BottomBarDestinations<HOME>(HOME, R.drawable.home, "Home", "GoalPulse")
-    object LiveTab : BottomBarDestinations<LIVE>(LIVE, R.drawable.stream, "Live")
-    object ClipsTab : BottomBarDestinations<CLIPS>(CLIPS, R.drawable.video, "Clips", "HighLights")
-    object ExploreTab : BottomBarDestinations<EXPLORE>(EXPLORE, R.drawable.search, "Explore")
-    object ProfileTab : BottomBarDestinations<PROFILE>(PROFILE, R.drawable.user, "Profile")
+    object LiveTab : BottomBarDestinations<LIVE>(LIVE, R.drawable.stream, "LIVE")
+    object ResultTab : BottomBarDestinations<RESULT>(RESULT, R.drawable.results, "RESULTS", "Previous Results")
+
 }
 
 val bottomNavigationItems = listOf(
-    BottomBarDestinations.HomeTab,
     BottomBarDestinations.LiveTab,
-    BottomBarDestinations.ClipsTab,
-    BottomBarDestinations.ExploreTab,
-    BottomBarDestinations.ProfileTab
+    BottomBarDestinations.ResultTab
 )

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "512507149874",
+    "project_id": "goal-pulse-2a68f",
+    "storage_bucket": "goal-pulse-2a68f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:512507149874:android:8b10393826ab357135462b",
+        "android_client_info": {
+          "package_name": "app.goal.goalpulse"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCasCfYhmSpWcghDra8wgjGI-UD2bXfA98"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
