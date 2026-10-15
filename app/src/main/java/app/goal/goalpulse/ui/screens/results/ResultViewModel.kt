@@ -63,11 +63,14 @@ class ResultViewModel @Inject constructor(
             val result = repository.fetchMatchesByDate(date)
             _uiState.update { currentState ->
                 when (result) {
-                    is NetworkResult.Success -> currentState.copy(
-                            matches = result.data,
+                    is NetworkResult.Success -> {
+                        val sortedMatches = Utils.sortMatchesByLeague(result.data)
+                        currentState.copy(
+                            matches = sortedMatches,
                             isLoading = false,
                             errorMessage = null
                         )
+                    }
 
                     is NetworkResult.Error -> currentState.copy(
                             errorMessage = result.message,

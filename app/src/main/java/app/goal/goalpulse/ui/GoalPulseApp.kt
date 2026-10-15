@@ -37,11 +37,16 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.toRoute
 import app.goal.goalpulse.BottomBarDestinations
+import app.goal.goalpulse.HIGHLIGHTS
 import app.goal.goalpulse.LIVE
+import app.goal.goalpulse.MATCH_DETAIL
 import app.goal.goalpulse.RESULT
 import app.goal.goalpulse.bottomNavigationItems
 import app.goal.goalpulse.rememberAppState
+import app.goal.goalpulse.ui.screens.detail.MatchDetailScreen
+import app.goal.goalpulse.ui.screens.highlight.HighLightScreen
 import app.goal.goalpulse.ui.screens.live.LiveScreen
 import app.goal.goalpulse.ui.screens.results.ResultScreen
 
@@ -60,16 +65,23 @@ fun GoalPulseApp() {
         }?.title ?: "GoalPulse"
     }
 
+    val hideBottomBar = currentDestination?.hasRoute(MATCH_DETAIL::class) == true
+    val hideTopBar = currentDestination?.hasRoute(MATCH_DETAIL::class) == true
+
+
     Scaffold(
         topBar = {
             MyTopAppbar(title = topBarTitle)
         },
         bottomBar = {
-            MyBottomNavigation(
-                currentDestination = currentDestination,
-                onTabSelected = { appState.navigateToTab(it) },
-                bottomBarItems = bottomNavigationItems
-            )
+            if (!hideBottomBar) {
+                MyBottomNavigation(
+                    currentDestination = currentDestination,
+                    onTabSelected = { appState.navigateToTab(it) },
+                    bottomBarItems = bottomNavigationItems
+                )
+            }
+
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -79,11 +91,24 @@ fun GoalPulseApp() {
                 startDestination = startDestination
             ) {
                 composable<LIVE> {
-                    LiveScreen()
+                    LiveScreen(
+                        navigateToMatchDetails = { id -> appState.navController.navigate(MATCH_DETAIL(fixtureId = id)) }
+                    )
                 }
 
                 composable<RESULT> {
-                    ResultScreen()
+                    ResultScreen(
+                        navigateToMatchDetails = { id -> appState.navController.navigate(MATCH_DETAIL(fixtureId = id)) }
+                    )
+                }
+
+                composable<MATCH_DETAIL> { backStackEntry ->
+                    val detail: MATCH_DETAIL = backStackEntry.toRoute()
+                    MatchDetailScreen(fixtureId = detail.fixtureId, onBackClick = {})
+                }
+
+                composable<HIGHLIGHTS> {
+                    HighLightScreen()
                 }
             }
         }

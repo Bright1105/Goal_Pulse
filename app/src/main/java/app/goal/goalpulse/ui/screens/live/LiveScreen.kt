@@ -9,19 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -43,8 +35,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.goal.goalpulse.NetworkResult
 import app.goal.goalpulse.R
-import app.goal.goalpulse.ui.screens.common.LeagueFilterCard
-import app.goal.goalpulse.ui.screens.common.LiveMatchListItem
+import app.goal.goalpulse.data.model.liveMatch.LiveMatches
+import app.goal.goalpulse.ui.screens.common.ColumnListAndGroupByLeague
+
 
 enum class LiveFilter(val title: String) {
     ALL("All"),
@@ -62,7 +55,8 @@ data class LeagueFilter(
 )
 @Composable
 fun LiveScreen(
-    viewModel: LiveViewModel = hiltViewModel()
+    viewModel: LiveViewModel = hiltViewModel(),
+    navigateToMatchDetails: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -133,18 +127,31 @@ fun LiveScreen(
             icon = R.drawable.globe
         ))
 
-        currentContextMatches.groupBy { it.league.id }.forEach { (id, matches) ->
-            val league = matches.first().league
-            list.add(LeagueFilter(
-                id = id,
-                name = league.name,
-                matchCount = matches.size,
-                hasLiveMatch = matches.any { it.fixture.status.short in listOf("1H", "2H", "HT") },
-                icon = league.logo
-            ))
-        }
+        val topLeagueIds = listOf(2, 3, 39, 140, 78, 135, 61)
 
+        val sortedLeagues = currentContextMatches
+            .groupBy { it.league.id }
+            .map { (id, matches) ->
+                val league = matches.first().league
+                LeagueFilter(
+                    id = id,
+                    name = league.name,
+                    matchCount = matches.size,
+                    hasLiveMatch = matches.any { it.fixture.status.short in liveCodes },
+                    icon = league.logo
+                )
+            }
+            .sortedWith(
+                compareBy<LeagueFilter> { filter ->
+                    // Sort by our priority list
+                    val priority = topLeagueIds.indexOf(filter.id)
+                    if (priority == -1) Int.MAX_VALUE else priority
+                }.thenBy { it.name } // Then alphabetically
+            )
+
+        list.addAll(sortedLeagues)
         list
+
     }
 
     // API Status Mapping
@@ -154,57 +161,45 @@ fun LiveScreen(
     Column(modifier = Modifier.fillMaxSize()) {
 
         Box(modifier = Modifier.fillMaxSize()) {
+
+            ColumnListAndGroupByLeague(
+                isLiveMatch = true,
+                leagueFilters = leagueFilters,
+                selectedLeagueId = selectedLeagueId,
+                onSelectedLeagueId = { selectedLeagueId = it },
+                filteredMatches = filteredMatches,
+                onClick = navigateToMatchDetails
+            )
+
             if (uiState.isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.primary
                 )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 32.dp)
-                ) {
-                    item {
-                        Text(
-                            text = "SELECT LEAGUE",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.Gray.copy(0.6f),
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
-                        )
-
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-                        ) {
-                            items(leagueFilters) { filter ->
-                                LeagueFilterCard(
-                                    filter = filter,
-                                    isSelected = selectedLeagueId == filter.id,
-                                    onClick = { selectedLeagueId = filter.id }
-                                )
-                            }
-                        }
-                    }
-
-                    if (filteredMatches.isEmpty()) {
-                        item {
-                            Box(Modifier.fillParentMaxHeight(0.7f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text("No matches found", color = Color.Gray)
-                            }
-                        }
-                    } else {
-                        items(filteredMatches, key = { it.fixture.id }) { match ->
-                            LiveMatchListItem(match = match, modifier = Modifier.padding(horizontal = 16.dp))
-                        }
-                    }
-                }
             }
 
-            // Show errors as a snackbar or small badge instead of replacing the list
-            uiState.errorMessage?.let {
-                // Optional: Show an error toast or small banner at the top
+            uiState.errorMessage?.let { error ->
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(16.dp)
+                        .fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }
@@ -213,59 +208,3 @@ fun LiveScreen(
 }
 
 
-
-// PrimaryScrollableTabRow(
-//            selectedTabIndex = selectedTabIndex,
-//            containerColor = MaterialTheme.colorScheme.background,
-//            contentColor = MaterialTheme.colorScheme.primary,
-//            edgePadding = 16.dp,
-//            divider = {},
-//            indicator = {
-//                TabRowDefaults.PrimaryIndicator(
-//                    modifier = Modifier.tabIndicatorOffset(selectedTabIndex),
-//                    width = 32.dp,
-//                    color = MaterialTheme.colorScheme.primary
-//                )
-//            }
-//        ) {
-//            filters.forEachIndexed { index, filter ->
-//                val isSelected = selectedTabIndex == index
-//                val count = when (filter) {
-//                    LiveFilter.ALL -> allMatches.size
-//                    LiveFilter.LIVE_NOW -> allMatches.count { it.fixture.status.short in liveCodes }
-//                    LiveFilter.STARTING_SOON -> allMatches.count { it.fixture.status.short in upcomingCodes }
-//                    LiveFilter.RECENT -> allMatches.count { it.fixture.status.short in endedCodes }
-//                }
-//
-//                Tab(
-//                    selected = isSelected,
-//                    onClick = { selectedTabIndex = index; selectedLeagueId = null },
-//                    selectedContentColor = MaterialTheme.colorScheme.primary,
-//                    unselectedContentColor = Color.Gray,
-//                    text = {
-//                        // REUSING CHIP DESIGN: Label + Count Badge
-//                        Row(verticalAlignment = Alignment.CenterVertically) {
-//                            Text(
-//                                text = filter.title,
-//                                style = MaterialTheme.typography.titleSmall,
-//                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-//                            )
-//                            Spacer(Modifier.width(6.dp))
-//                            // The "Count Badge" from your LiveFilterChip
-//                            Surface(
-//                                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.DarkGray.copy(alpha = 0.4f),
-//                                shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
-//                            ) {
-//                                Text(
-//                                    text = count.toString(),
-//                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-//                                    style = MaterialTheme.typography.labelSmall,
-//                                    color = if (isSelected) Color.Black else Color.White,
-//                                    fontWeight = FontWeight.Bold
-//                                )
-//                            }
-//                        }
-//                    }
-//                )
-//            }
-//        }

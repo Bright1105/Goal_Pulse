@@ -7,6 +7,8 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.analytics.analytics
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
+import com.google.firebase.firestore.firestoreSettings
+import com.google.firebase.firestore.persistentCacheSettings
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -31,7 +33,17 @@ abstract class RepositoryModule {
 object FirebaseModule {
     @Provides
     @Singleton
-    fun provideFirestore(): FirebaseFirestore = Firebase.firestore
+    fun provideFirestore(): FirebaseFirestore {
+        val firestore = Firebase.firestore
+        val settings = firestoreSettings {
+            setLocalCacheSettings(persistentCacheSettings {
+                setSizeBytes(104857600L)
+            })
+        }
+
+        firestore.firestoreSettings = settings
+        return firestore
+    }
 
     @Provides
     @Singleton

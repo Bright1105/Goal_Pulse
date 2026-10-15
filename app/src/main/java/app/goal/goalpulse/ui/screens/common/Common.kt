@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -32,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,12 +59,109 @@ import app.goal.goalpulse.data.model.MatchStatus
 import app.goal.goalpulse.data.model.Team
 import app.goal.goalpulse.data.model.liveMatch.LiveMatches
 import app.goal.goalpulse.ui.screens.live.LeagueFilter
+import app.goal.goalpulse.ui.screens.results.LeagueHeader
 import app.goal.goalpulse.ui.theme.AlertRed
 import app.goal.goalpulse.ui.theme.DMMono
 import app.goal.goalpulse.ui.theme.ElectricGreen
 import coil.compose.AsyncImage
+import kotlin.collections.component1
+import kotlin.collections.component2
+import kotlin.collections.groupBy
 
 
+@Composable
+fun ColumnListAndGroupByLeague(
+    liveMatches: List<LiveMatches> = emptyList(),
+    isLiveMatch: Boolean,
+    leagueFilters: MutableList<LeagueFilter> = mutableListOf(),
+    filteredMatches: List<LiveMatches> = emptyList(),
+    selectedLeagueId: Int? = null,
+    onSelectedLeagueId: (Int?) -> Unit = {},
+    onClick: (Int) -> Unit
+) {
+    val selectedMatch = if (isLiveMatch) filteredMatches else liveMatches
+    val groupMatched = remember(selectedMatch) {
+        selectedMatch.groupBy { it.league.id }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.dimens.paddingMedium, vertical = 12.dp)
+    ) {
+        if (isLiveMatch) {
+            item {
+                Text(
+                    text = "SELECT LEAGUE",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.Gray.copy(0.6f),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                ) {
+                    items(leagueFilters) { filter ->
+                        LeagueFilterCard(
+                            filter = filter,
+                            isSelected = selectedLeagueId == filter.id,
+                            onClick = {
+                                onSelectedLeagueId(filter.id)
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (filteredMatches.isEmpty()) {
+                item {
+                    Box(Modifier.fillParentMaxHeight(0.7f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("No matches found", color = Color.Gray)
+                    }
+                }
+            } else {
+                groupMatched.forEach { (leagueId, matchesInLeague) ->
+                    val firstMatch = matchesInLeague.first()
+
+                    item(key = "header_$leagueId") {
+                        LeagueHeader(
+                            name = firstMatch.league.name,
+                            country = firstMatch.league.country,
+                            logoUrl = firstMatch.league.logo
+                        )
+                    }
+
+                    items(matchesInLeague, key = {it.fixture.id }) { match ->
+                        LiveMatchListItem(match = match, onClick = { onClick(match.fixture.id) })
+                    }
+
+                    item { Spacer(Modifier.height(16.dp)) }
+                }
+            }
+        } else {
+            groupMatched.forEach { (leagueId, matchesInLeague) ->
+                val firstMatch = matchesInLeague.first()
+
+                item(key = "header_$leagueId") {
+                    LeagueHeader(
+                        name = firstMatch.league.name,
+                        country = firstMatch.league.country,
+                        logoUrl = firstMatch.league.logo
+                    )
+                }
+
+                items(matchesInLeague, key = {it.fixture.id }) { match ->
+                    LiveMatchListItem(match = match, onClick = { onClick(match.fixture.id) })
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
+        }
+
+
+    }
+}
 
 @Composable
 fun LeagueFilterCard(
@@ -144,7 +246,7 @@ fun LiveFilterChip(label: String, count: Int, isSelected: Boolean, onClick: () -
 
 // LiveMatchListItem Component
 @Composable
-fun LiveMatchListItem(match: LiveMatches, modifier: Modifier = Modifier) {
+fun LiveMatchListItem(match: LiveMatches, modifier: Modifier = Modifier, onClick: () -> Unit) {
 
     val status = match.fixture.status.short
     val isLive = status in listOf("1H", "2H", "HT", "ET", "P", "BT")
@@ -152,6 +254,7 @@ fun LiveMatchListItem(match: LiveMatches, modifier: Modifier = Modifier) {
     val isUpcoming = status == "NS"
 
     Card(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
@@ -215,7 +318,9 @@ fun LiveMatchListItem(match: LiveMatches, modifier: Modifier = Modifier) {
                 )
 
                 if (isUpcoming) {
-                    Text("VS", style = MaterialTheme.typography.titleMedium, color = Color.Gray)
+                    Column {
+                        Text("VS", style = MaterialTheme.typography.titleMedium, color = Color.Gray)
+                    }
                 } else {
                     Text(
                         text = "${match.goals.home ?: 0} - ${match.goals.away ?: 0}",

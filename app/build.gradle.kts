@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,6 +10,15 @@ plugins {
     alias(libs.plugins.google.services)
     alias(libs.plugins.buildConfig)
 }
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
+}
+
+val apiSportsKey: String = localProperties.getProperty("API_SPORTS_KEY") ?: "\"\""
+val scoreBatToken: String = localProperties.getProperty("SCOREBAT_TOKEN") ?: "\"\""
 
 android {
     namespace = "app.goal.goalpulse"
@@ -25,10 +36,8 @@ android {
 
     buildTypes {
         release {
-//            optimization {
-//                enable = false
-//            }
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -43,6 +52,12 @@ android {
         compose = true
         buildConfig = true
     }
+
+}
+
+buildConfig {
+    buildConfigField("String", "API_SPORTS_KEY", apiSportsKey)
+    buildConfigField("String", "SCOREBAT_TOKEN", scoreBatToken)
 }
 
 dependencies {
@@ -69,7 +84,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.androidx.datastore.preferences)
 
-
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.ktor.client.json)
     implementation(libs.ktor.serializer)
     implementation(libs.ktor.client.content.negotiation)

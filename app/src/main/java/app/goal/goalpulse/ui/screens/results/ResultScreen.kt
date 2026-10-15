@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,16 +34,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.goal.goalpulse.data.model.liveMatch.LiveMatches
+import app.goal.goalpulse.ui.screens.common.ColumnListAndGroupByLeague
 import app.goal.goalpulse.ui.screens.common.LiveMatchListItem
 import app.goal.goalpulse.ui.theme.dimens
+import coil.compose.AsyncImage
 
 
 @Composable
 fun ResultScreen(
-    viewModel: ResultViewModel = hiltViewModel()
+    viewModel: ResultViewModel = hiltViewModel(),
+    navigateToMatchDetails: (Int) -> Unit
 ) {
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -69,15 +77,13 @@ fun ResultScreen(
         }
 
         Box(modifier = Modifier.fillMaxSize()) {
+
             if (uiState.matches.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = MaterialTheme.dimens.paddingMedium, vertical = 12.dp)
-                ) {
-                    items(uiState.matches, key = {it.fixture.id }) { match ->
-                        LiveMatchListItem(match = match)
-                    }
-                }
+                ColumnListAndGroupByLeague(
+                    isLiveMatch = false,
+                    liveMatches = uiState.matches,
+                    onClick = navigateToMatchDetails
+                )
             }
 
             else if (!uiState.isLoading && uiState.errorMessage == null) {
@@ -126,6 +132,27 @@ fun ResultScreen(
             }
         }
 
+    }
+}
+
+@Composable
+fun LeagueHeader(logoUrl: String, name: String, country: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = logoUrl,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(4.dp))
+        Column {
+            Text(name.uppercase(), style = MaterialTheme.typography.labelLarge, color = Color.Gray, fontWeight = FontWeight.Bold)
+            Text(text = country, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+        }
     }
 }
 
